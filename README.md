@@ -41,7 +41,45 @@ catch (LicenseException e)
 }
 ```
 
-See `csharp/Program.cs` for a full example. Pick a product name and keep it, because changing it
+That is for a console app. `csharp/Program.cs` is a full example.
+
+**WinForms:** in `Program.cs`, just before `Application.Run(...)`:
+
+```csharp
+var client = new LicenseClient("https://gijsniehof.github.io/licenses", "YOUR_PUBLIC_KEY", "my-app");
+try
+{
+    client.CheckAsync().GetAwaiter().GetResult();
+}
+catch (LicenseException e)
+{
+    Clipboard.SetText(client.Hwid);
+    MessageBox.Show(e.Message + "\n\nYour HWID (copied to the clipboard):\n" + client.Hwid);
+    return;
+}
+```
+
+**WPF:** in `App.xaml.cs`, inside the `App` class:
+
+```csharp
+protected override void OnStartup(StartupEventArgs args)
+{
+    var client = new LicenseClient("https://gijsniehof.github.io/licenses", "YOUR_PUBLIC_KEY", "my-app");
+    try
+    {
+        client.CheckAsync().GetAwaiter().GetResult();
+    }
+    catch (LicenseException e)
+    {
+        Clipboard.SetText(client.Hwid);
+        MessageBox.Show(e.Message + "\n\nYour HWID (copied to the clipboard):\n" + client.Hwid);
+        Environment.Exit(1);
+    }
+    base.OnStartup(args);
+}
+```
+
+Pick a product name and keep it, because changing it
 changes every HWID. Don't publish with trimming or Native AOT.
 
 The app works for 7 days without internet. Pass `offlineDays: 0` to always require it.
