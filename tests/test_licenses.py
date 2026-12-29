@@ -155,3 +155,15 @@ def test_bad_input(cli):
     for args in (["add", "abc"], ["add", A, "--days", "0"], ["remove", "nobody"]):
         with pytest.raises(SystemExit):
             cli(*args)
+
+
+def test_push_after_someone_else_pushed(cli, repo, tmp_path):
+    cli("add", A)
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", str(tmp_path / "remote.git"), str(other)], check=True)
+    (other / "README.md").write_text("x")
+    for args in (["add", "."], ["-c", "user.name=o", "-c", "user.email=o@example.com",
+                                "-c", "commit.gpgsign=false", "commit", "-qm", "x"], ["push", "-q"]):
+        subprocess.run(["git", "-C", str(other), *args], check=True)
+    cli("add", B)
+    assert pushed_files(repo) == ["README.md", f"docs/{A}.txt", f"docs/{B}.txt"]

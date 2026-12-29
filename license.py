@@ -78,6 +78,10 @@ def git(*args: str) -> subprocess.CompletedProcess:
 def publish(message: str) -> None:
     for args in (("add", "--all", "docs"), ("commit", "-m", message, "--", "docs"), ("push",)):
         result = git(*args)
+        if result.returncode and args[0] == "push":
+            # GitHub may have newer changes. Get them first, then push again.
+            git("pull", "--rebase", "--autostash")
+            result = git("push")
         if result.returncode and "nothing to commit" not in result.stdout:
             sys.exit(f"Saved on this PC, but not online yet. `git {args[0]}` said:\n"
                      f"{(result.stderr or result.stdout).strip()}\n"

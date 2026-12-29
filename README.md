@@ -23,66 +23,39 @@ license everyone again. If it leaks, others can make licenses.
 
 ## Add it to your app
 
-Add `csharp/LicenseClient.cs` to your project and run this at startup:
+1. Add `csharp/LicenseClient.cs` and `csharp/LicenseGate.cs` to your project. The public key is
+   already filled in. On .NET Framework (4.7.2 or newer), also add references to
+   `System.Net.Http` and `System.Runtime.Serialization`.
+2. Add this line where your program starts:
 
 ```csharp
-using Licensing;
+Licensing.LicenseGate.Require();
+```
 
-var client = new LicenseClient("https://gijsniehof.github.io/licenses", "YOUR_PUBLIC_KEY", "my-app");
-try
+| App type | Where it goes |
+|---|---|
+| WinForms | `Program.cs`, just before `Application.Run(...)` |
+| WPF | `App.xaml.cs`, first line of `OnStartup` (see below) |
+| Console | First line of `Main`, or the top of `Program.cs` after the `using` lines |
+
+For WPF, add this inside the `App` class if there's no `OnStartup` yet:
+
+```csharp
+protected override void OnStartup(System.Windows.StartupEventArgs e)
 {
-    await client.CheckAsync();
-}
-catch (LicenseException e)
-{
-    Console.WriteLine(e.Message);
-    Console.WriteLine("Your HWID: " + client.Hwid);
-    return;
+    Licensing.LicenseGate.Require();
+    base.OnStartup(e);
 }
 ```
 
-That is for a console app. `csharp/Program.cs` is a full example.
+A PC without a license sees its HWID, a Retry button and a Cancel button that closes the app.
+For your own license screen, use `LicenseClient` directly.
 
-**WinForms:** in `Program.cs`, just before `Application.Run(...)`:
+Keep the `Product` name in `LicenseGate.cs` as it is, because changing it changes every HWID.
+Don't publish with trimming or Native AOT.
 
-```csharp
-var client = new LicenseClient("https://gijsniehof.github.io/licenses", "YOUR_PUBLIC_KEY", "my-app");
-try
-{
-    client.CheckAsync().GetAwaiter().GetResult();
-}
-catch (LicenseException e)
-{
-    Clipboard.SetText(client.Hwid);
-    MessageBox.Show(e.Message + "\n\nYour HWID (copied to the clipboard):\n" + client.Hwid);
-    return;
-}
-```
-
-**WPF:** in `App.xaml.cs`, inside the `App` class:
-
-```csharp
-protected override void OnStartup(StartupEventArgs args)
-{
-    var client = new LicenseClient("https://gijsniehof.github.io/licenses", "YOUR_PUBLIC_KEY", "my-app");
-    try
-    {
-        client.CheckAsync().GetAwaiter().GetResult();
-    }
-    catch (LicenseException e)
-    {
-        Clipboard.SetText(client.Hwid);
-        MessageBox.Show(e.Message + "\n\nYour HWID (copied to the clipboard):\n" + client.Hwid);
-        Environment.Exit(1);
-    }
-    base.OnStartup(args);
-}
-```
-
-Pick a product name and keep it, because changing it
-changes every HWID. Don't publish with trimming or Native AOT.
-
-The app works for 7 days without internet. Pass `offlineDays: 0` to always require it.
+The app works for 7 days without internet. To always require it, pass `offlineDays: 0` to
+`LicenseClient` in `LicenseGate.cs`.
 
 ## Manage licenses
 
