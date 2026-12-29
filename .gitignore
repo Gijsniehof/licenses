@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+bin/
+obj/
+# Safety net: private files should never be in this folder at all.
+*.pem
+customers.json
